@@ -1,52 +1,58 @@
 # atividade_2.py
+# Autor: Nicolas Magalhães
+# Atividade 2 - Implementação de Árvore Binária de Busca (BST)
+# Disciplina: Estruturas de Dados
+
 import random
-from graphviz import Digraph
+from anytree import Node, RenderTree
 
 
-class Node:
+# -----------------------------
+# Classe Nó
+# -----------------------------
+class BSTNode:
     def __init__(self, value):
         self.value = value
         self.left = None
         self.right = None
 
 
+# -----------------------------
+# Classe Árvore Binária de Busca
+# -----------------------------
 class BinarySearchTree:
     def __init__(self):
         self.root = None
 
-    # ------------------- INSERÇÃO -------------------
+    # Inserção
     def insert(self, value):
         def _insert(node, value):
             if not node:
-                return Node(value)
+                return BSTNode(value)
             if value < node.value:
                 node.left = _insert(node.left, value)
             elif value > node.value:
                 node.right = _insert(node.right, value)
             return node
+
         self.root = _insert(self.root, value)
 
-    # ------------------- BUSCA -------------------
+    # Busca
     def search(self, value):
         def _search(node, value):
             if not node:
                 return None
-            if value == node.value:
+            if node.value == value:
                 return node
-            elif value < node.value:
+            if value < node.value:
                 return _search(node.left, value)
             else:
                 return _search(node.right, value)
+
         return _search(self.root, value)
 
-    # ------------------- REMOÇÃO -------------------
+    # Remoção
     def delete(self, value):
-        def _min_value_node(node):
-            current = node
-            while current.left:
-                current = current.left
-            return current
-
         def _delete(node, value):
             if not node:
                 return node
@@ -55,91 +61,96 @@ class BinarySearchTree:
             elif value > node.value:
                 node.right = _delete(node.right, value)
             else:
-                # Caso 1: nó folha
+                # Caso 1: Nó folha
                 if not node.left and not node.right:
                     return None
-                # Caso 2: um filho
-                elif not node.left:
+                # Caso 2: Um filho
+                if not node.left:
                     return node.right
-                elif not node.right:
+                if not node.right:
                     return node.left
-                # Caso 3: dois filhos
-                temp = _min_value_node(node.right)
-                node.value = temp.value
-                node.right = _delete(node.right, temp.value)
+                # Caso 3: Dois filhos
+                successor = node.right
+                while successor.left:
+                    successor = successor.left
+                node.value = successor.value
+                node.right = _delete(node.right, successor.value)
             return node
 
         self.root = _delete(self.root, value)
 
-    # ------------------- ALTURA -------------------
+    # Altura da árvore
     def height(self):
         def _height(node):
             if not node:
-                return -1  # árvore vazia tem altura -1
+                return -1
             return 1 + max(_height(node.left), _height(node.right))
         return _height(self.root)
 
-    # ------------------- PROFUNDIDADE -------------------
+    # Profundidade de um nó
     def depth(self, value):
-        def _depth(node, value, current_depth=0):
+        def _depth(node, value, d=0):
             if not node:
                 return -1
-            if value == node.value:
-                return current_depth
+            if node.value == value:
+                return d
             elif value < node.value:
-                return _depth(node.left, value, current_depth + 1)
+                return _depth(node.left, value, d + 1)
             else:
-                return _depth(node.right, value, current_depth + 1)
+                return _depth(node.right, value, d + 1)
         return _depth(self.root, value)
 
-    # ------------------- VISUALIZAÇÃO -------------------
-    def visualize(self, filename="bst_tree"):
-        dot = Digraph()
-        def add_nodes_edges(node):
-            if node:
-                dot.node(str(id(node)), str(node.value))
-                if node.left:
-                    dot.edge(str(id(node)), str(id(node.left)))
-                    add_nodes_edges(node.left)
-                if node.right:
-                    dot.edge(str(id(node)), str(id(node.right)))
-                    add_nodes_edges(node.right)
-        add_nodes_edges(self.root)
-        dot.render(filename, format="png", cleanup=True)
-        print(f"Árvore gerada: {filename}.png")
+    # Visualização da árvore com anytree
+    def visualize(self):
+        if not self.root:
+            print("(árvore vazia)")
+            return
+
+        def build_anytree(node, parent=None):
+            if not node:
+                return None
+            any_node = Node(str(node.value), parent=parent)
+            build_anytree(node.left, any_node)
+            build_anytree(node.right, any_node)
+            return any_node
+
+        root_node = build_anytree(self.root)
+        for pre, _, node in RenderTree(root_node):
+            print(f"{pre}{node.name}")
 
 
+# -----------------------------
+# Demonstração
+# -----------------------------
 if __name__ == "__main__":
-    # ------------------- ÁRVORE FIXA -------------------
-    print("\n--- ÁRVORE FIXA ---")
-    bst = BinarySearchTree()
-    valores_fixos = [55, 30, 80, 20, 45, 70, 90]
-    for v in valores_fixos:
-        bst.insert(v)
-    bst.visualize("arvore_fixa")
+    print("\n=== ÁRVORE COM VALORES FIXOS ===")
+    bst_fixed = BinarySearchTree()
+    values_fixed = [55, 30, 80, 20, 45, 70, 90]
+    for v in values_fixed:
+        bst_fixed.insert(v)
 
-    # Busca
-    print("Busca pelo 45:", "Encontrado" if bst.search(45) else "Não encontrado")
+    print("\nÁrvore inicial:")
+    bst_fixed.visualize()
 
-    # Remoção
-    bst.delete(30)
-    bst.visualize("arvore_fixa_pos_delete")
+    print("\nBusca pelo valor 45:", "Encontrado" if bst_fixed.search(45) else "Não encontrado")
 
-    # Inserção nova
-    bst.insert(60)
-    bst.visualize("arvore_fixa_pos_insert")
+    print("\nRemovendo o valor 30...")
+    bst_fixed.delete(30)
+    bst_fixed.visualize()
 
-    # Altura e profundidade
-    print("Altura da árvore fixa:", bst.height())
-    print("Profundidade do nó 45:", bst.depth(45))
+    print("\nInserindo valor 50...")
+    bst_fixed.insert(50)
+    bst_fixed.visualize()
 
-    # ------------------- ÁRVORE ALEATÓRIA -------------------
-    print("\n--- ÁRVORE ALEATÓRIA ---")
+    print("\nAltura da árvore:", bst_fixed.height())
+    print("Profundidade do nó 45:", bst_fixed.depth(45))
+
+    print("\n=== ÁRVORE COM VALORES RANDÔMICOS ===")
     bst_random = BinarySearchTree()
-    valores_random = random.sample(range(1, 200), 15)
-    print("Valores aleatórios:", valores_random)
-    for v in valores_random:
+    values_random = random.sample(range(1, 200), 15)  # 15 valores distintos
+    for v in values_random:
         bst_random.insert(v)
-    bst_random.visualize("arvore_randomica")
 
-    print("Altura da árvore randômica:", bst_random.height())
+    print("\nValores inseridos:", values_random)
+    bst_random.visualize()
+    print("\nAltura da árvore randômica:", bst_random.height())
